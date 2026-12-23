@@ -1,5 +1,9 @@
 import json
 import glob
+import os
+import time
+import urllib.error
+import urllib.request
 
 import pytesseract
 from PIL import ImageGrab, ImageOps
@@ -30,6 +34,8 @@ def get_locale(lang):
 
 
 class Worker(QtCore.QObject):
+    text_translated = QtCore.pyqtSignal(str)
+
     def __init__(self, snip_window, image_lang_code, trans_lang_code, is_text2speech_enabled, ui, translator_engine,
                  img_lang, trans_lang):
         super().__init__()
@@ -60,65 +66,90 @@ class Worker(QtCore.QObject):
         except AttributeError as e:
             print(f"Unable to stop engine: {e}")
 
+    def _translate_openrouter(self, text):
+        api_key = os.environ.get("OPENROUTER_API_KEY")
+        if not api_key:
+            raise RuntimeError("OPENROUTER_API_KEY environment variable is not set")
+
+        model = os.environ.get("OPENROUTER_MODEL", "openrouter/free")
+        payload = json.dumps({
+            "model": model,
+            "temperature": 0,
+            "max_tokens": 150,
+            "messages": [
+                {
+                    "role": "system",
+                    "content": (
+                        f"Translate the following {self.img_lang} text to {self.trans_lang}. "
+                        "Return only the translated text with no extra commentary."
+                    ),
+                },
+                {"role": "user", "content": text},
+            ],
+        }).encode("utf-8")
+
+        req = urllib.request.Request(
+            "https://openrouter.ai/api/v1/chat/completions",
+            data=payload,
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+            },
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        return data["choices"][0]["message"]["content"].strip()
+
+    def _translate_text(self, text):
+        engines = {
+            "GoogleTranslator": lambda t: GoogleTranslator(source='auto', target=self.trans_lang_code).translate(t),
+            "PonsTranslator": lambda t: PonsTranslator(source=self.img_lang, target=self.trans_lang).translate(t),
+            "LingueeTranslator": lambda t: LingueeTranslator(source=self.img_lang, target=self.trans_lang).translate(t),
+            "MyMemoryTranslator": lambda t: MyMemoryTranslator(source=self.img_lang, target=self.trans_lang).translate(t),
+            "OpenRouter": self._translate_openrouter,
+        }
+        translator_fn = engines.get(self.translator_engine, engines["MyMemoryTranslator"])
+        return translator_fn(text)
+
     def run(self):
         while self.running:
             mutex.lock()
-            print(f'enabled: {self.is_text2speech_enabled}')
-            img = ImageGrab.grab(bbox=(self.x1, self.y1, self.x2, self.y2))
-            img = ImageOps.grayscale(img)
+            try:
+                print(f'enabled: {self.is_text2speech_enabled}')
+                img = ImageGrab.grab(bbox=(self.x1, self.y1, self.x2, self.y2))
+                img = ImageOps.grayscale(img)
 
-            new_extracted_text = pytesseract.image_to_string(img, lang=self.image_lang_code).strip()
-            new_extracted_text = " ".join(new_extracted_text.split())
-            print(f"EXTRACTED TEXT: [{new_extracted_text}]")
+                new_extracted_text = pytesseract.image_to_string(img, lang=self.image_lang_code).strip()
+                new_extracted_text = " ".join(new_extracted_text.split())
+                print(f"EXTRACTED TEXT: [{new_extracted_text}]")
 
-            if len(new_extracted_text) < 1 or len(new_extracted_text) > 4999:
-                continue
+                if len(new_extracted_text) < 2 or len(new_extracted_text) > 4999:
+                    if self.current_extracted_text:
+                        self.current_extracted_text = ""
+                        self.text_translated.emit("")
+                    continue
 
-            if self.current_extracted_text != new_extracted_text and new_extracted_text:
-                print(f"Translating: [{new_extracted_text}] of len[{len(new_extracted_text)}]")
-                self.current_extracted_text = new_extracted_text
-
-                translated_text = ""
-                print(self.img_lang, self.trans_lang)
-                if self.translator_engine == "GoogleTranslator":
+                if self.current_extracted_text != new_extracted_text and new_extracted_text:
+                    print(f"Translating: [{new_extracted_text}] of len[{len(new_extracted_text)}]")
+                    print(self.img_lang, self.trans_lang)
                     try:
-                        translated_text = GoogleTranslator(source='auto', target=self.trans_lang_code).translate(
-                            new_extracted_text)
+                        translated_text = self._translate_text(new_extracted_text)
                         print(f"TRANSLATED TEXT: [{translated_text}]")
-                    except Exception:
-                        print("unsupported by GoogleTranslate")
-                elif self.translator_engine == "PonsTranslator":
-                    try:
-                        translated_text = PonsTranslator(source=self.img_lang, target=self.trans_lang).translate(
-                            new_extracted_text)
-                        print(f"TRANSLATED TEXT: [{translated_text}]")
-                    except Exception:
-                        print("unsupported by PonsTranslator")
-                elif self.translator_engine == "LingueeTranslator":
-                    try:
-                        translated_text = LingueeTranslator(source=self.img_lang, target=self.trans_lang).translate(
-                            new_extracted_text)
-                        print(f"TRANSLATED TEXT: [{translated_text}]")
-                    except Exception:
-                        print("unsupported by LingueeTranslator")
-                else:
-                    try:
-                        translated_text = MyMemoryTranslator(source=self.img_lang, target=self.trans_lang).translate(
-                            new_extracted_text)
-                        print(f"TRANSLATED TEXT: [{translated_text}]")
-                    except Exception:
-                        print("unsupported by MyMemoryTranslator")
+                    except Exception as e:
+                        print(f"{self.translator_engine} error: {e}")
+                        continue
 
-                self.ui.translated_text_label.setText(translated_text)
-                if self.is_text2speech_enabled:
-                    print('🔊')
-                    self.engine = QTextToSpeech(QTextToSpeech.availableEngines()[0])
-                    self.engine.setLocale(get_locale(self.trans_lang_code))
-                    self.engine.say(translated_text)
-
-                    # time.sleep(2)
-
-            mutex.unlock()
+                    self.current_extracted_text = new_extracted_text
+                    self.text_translated.emit(translated_text)
+                    if self.is_text2speech_enabled:
+                        print('🔊')
+                        self.engine = QTextToSpeech(QTextToSpeech.availableEngines()[0])
+                        self.engine.setLocale(get_locale(self.trans_lang_code))
+                        self.engine.say(translated_text)
+            finally:
+                mutex.unlock()
+            time.sleep(0.25)
 
 
 class MyWidget(QtWidgets.QWidget):

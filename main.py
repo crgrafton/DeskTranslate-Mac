@@ -1,7 +1,41 @@
 # -*- coding: utf-8 -*-
+# /// script
+# requires-python = ">=3.10"
+# dependencies = [
+#     "deep-translator",
+#     "pytesseract>=0.3.10",
+#     "Pillow>=10.2.0",
+#     "pyperclip>=1.8.1",
+#     "PyQt6>=6.5.2",
+#     "PyAutoGUI>=0.9.54",
+# ]
+# ///
 
+import os
+import signal
 import sys
+from pathlib import Path
 from threading import Thread
+
+
+def _load_dotenv(path=".env"):
+    env_file = Path(path)
+    if not env_file.is_file():
+        return
+    for raw_line in env_file.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        key = key.strip()
+        if key.startswith("export "):
+            key = key[7:].strip()
+        value = value.strip().strip('"').strip("'")
+        if key:
+            os.environ.setdefault(key, value)
+
+
+_load_dotenv()
 
 from PyQt6 import QtGui, QtWidgets, QtCore
 from PyQt6.QtGui import QPixmap
@@ -95,8 +129,9 @@ class Ui_MainWindow(object):
                              self.checkBox.isChecked(),
                              self.ui, self.translator_engine,
                              img_lang, trans_lang)
+        self.worker.text_translated.connect(self.ui.translated_text_label.setText)
         self.ui.set_worker(self.worker)
-        self.thread = Thread(target=self.worker.run)
+        self.thread = Thread(target=self.worker.run, daemon=True)
         self.thread.start()
         print("Launched!")
 
@@ -204,7 +239,7 @@ class Ui_MainWindow(object):
 
         # add language list for original text
         self.frm_dropdown.addItems(list_frm2)
-        self.frm_dropdown.setCurrentText("English")
+        self.frm_dropdown.setCurrentText("Spanish")
 
         font = QtGui.QFont()
         font.setPointSize(12)
@@ -237,7 +272,7 @@ class Ui_MainWindow(object):
 
         # add language list for translation text
         self.to_dropdown.addItems(list_frm1)
-        self.to_dropdown.setCurrentText("portuguese")
+        self.to_dropdown.setCurrentText("english")
 
         self.horizontalLayout.addWidget(self.select_borders_btn)
         self.translate_btn = QtWidgets.QPushButton(self.tab_translate)
@@ -363,10 +398,19 @@ class Ui_MainWindow(object):
         self.engine_dropdown.setObjectName("engine_dropdown")
         self.gridLayout_3.addWidget(self.engine_dropdown, 3, 1, 1, 1)
 
-        # dropdown for font size
-        translator_engines = ["GoogleTranslator", "PonsTranslator", "LingueeTranslator", "MyMemoryTranslator"]
+        # dropdown for translator engine
+        translator_engines = [
+            "GoogleTranslator",
+            "MyMemoryTranslator",
+            "OpenRouter",
+            "PonsTranslator",
+            "LingueeTranslator",
+        ]
         self.engine_dropdown.addItems(list(map(str, translator_engines)))
         self.engine_dropdown.currentTextChanged.connect(self.on_click_engine_changed)
+        if os.environ.get("OPENROUTER_API_KEY"):
+            self.engine_dropdown.setCurrentText("OpenRouter")
+            self.translator_engine = "OpenRouter"
 
         self.text_to_speech_label = QtWidgets.QLabel(self.tab_settings)
         self.text_to_speech_label.setMaximumSize(QtCore.QSize(90, 16777215))
@@ -534,6 +578,22 @@ if __name__ == "__main__":
     MainWindow.show()
     splash.finish(MainWindow)
     #QtCore.QTimer.singleShot(2500, splash_screen_window.close)
+
+    def _shutdown():
+        if ui.worker is not None:
+            ui.worker.stop_running()
+        if ui.ui is not None:
+            ui.ui.close()
+
+    app.aboutToQuit.connect(_shutdown)
+
+    def _handle_sigint(signum, frame):
+        app.quit()
+
+    signal.signal(signal.SIGINT, _handle_sigint)
+    sigint_timer = QtCore.QTimer()
+    sigint_timer.timeout.connect(lambda: None)
+    sigint_timer.start(200)
 
     # Run the application!
     sys.exit(app.exec())
