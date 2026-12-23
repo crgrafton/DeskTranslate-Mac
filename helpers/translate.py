@@ -8,9 +8,11 @@ from PyQt6.QtGui import QMouseEvent
 
 class Ui_translateWindow(QMainWindow):
     def copy_clipboard(self, event):
+        self.mousePressEvent(event)
         text = self.translated_text_label.text().strip()
-        print(f"Clipboard copy: [{text}]")
-        pyperclip.copy(text)
+        if text:
+            print(f"Clipboard copy: [{text}]")
+            pyperclip.copy(text)
 
     def __init__(self, opacity_slider):
         super().__init__()
@@ -72,7 +74,8 @@ class Ui_translateWindow(QMainWindow):
         self.translated_text_label.setText(_translate("translateWindow", "Translated text here"))
 
     def closeEvent(self, event):
-        self.worker.stop_running()
+        if getattr(self, "worker", None) is not None:
+            self.worker.stop_running()
 
 
 if __name__ == "__main__":
