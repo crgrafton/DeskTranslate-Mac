@@ -51,6 +51,7 @@ class Worker(QtCore.QObject):
         self.running = True
         self.translator_engine = translator_engine
         self.current_extracted_text = None
+        self._empty_frames = 0
         self.img_lang = img_lang.lower()
         self.trans_lang = trans_lang.lower()
 
@@ -75,7 +76,6 @@ class Worker(QtCore.QObject):
         payload = json.dumps({
             "model": model,
             "temperature": 0,
-            "max_tokens": 150,
             "messages": [
                 {
                     "role": "system",
@@ -99,7 +99,10 @@ class Worker(QtCore.QObject):
         )
         with urllib.request.urlopen(req, timeout=15) as resp:
             data = json.loads(resp.read().decode("utf-8"))
-        return data["choices"][0]["message"]["content"].strip()
+        content = (data["choices"][0]["message"].get("content") or "").strip()
+        if not content:
+            raise ValueError("Empty response from OpenRouter")
+        return content
 
     def _translate_text(self, text):
         engines = {
@@ -125,10 +128,13 @@ class Worker(QtCore.QObject):
                 print(f"EXTRACTED TEXT: [{new_extracted_text}]")
 
                 if len(new_extracted_text) < 2 or len(new_extracted_text) > 4999:
-                    if self.current_extracted_text:
+                    self._empty_frames += 1
+                    if self.current_extracted_text and self._empty_frames >= 3:
                         self.current_extracted_text = ""
                         self.text_translated.emit("")
                     continue
+
+                self._empty_frames = 0
 
                 if self.current_extracted_text != new_extracted_text and new_extracted_text:
                     print(f"Translating: [{new_extracted_text}] of len[{len(new_extracted_text)}]")
