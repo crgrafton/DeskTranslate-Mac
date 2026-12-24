@@ -180,19 +180,14 @@ class Ui_MainWindow(object):
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(myappid)
         '''
         MainWindow.setObjectName("MainWindow")
-        MainWindow.resize(430, 275)
+        MainWindow.resize(340, 210)
+        MainWindow.setMinimumSize(QtCore.QSize(300, 190))
         MainWindow.setWindowIcon(QtGui.QIcon("./images/DeskTranslate.icns"))
         self.centralwidget = QtWidgets.QWidget(MainWindow)
         self.centralwidget.setObjectName("centralwidget")
 
-        # create label
-        self.label = QtWidgets.QLabel(self.centralwidget)
-        self.label.setGeometry(QtCore.QRect(25, 25, 200, 200))
-        self.label.setMinimumSize(QtCore.QSize(200, 200))
-        self.label.setMaximumSize(QtCore.QSize(200, 200))
-        self.label.setObjectName("label")
-
         self.gridLayout = QtWidgets.QGridLayout(self.centralwidget)
+        self.gridLayout.setContentsMargins(8, 8, 8, 8)
         self.gridLayout.setObjectName("gridLayout")
 
         self.tabWidget = QtWidgets.QTabWidget(self.centralwidget)
@@ -207,20 +202,20 @@ class Ui_MainWindow(object):
         self.gridLayout_7.setObjectName("gridLayout_7")
 
         self.language_label = QtWidgets.QLabel(self.tab_translate)
-        self.language_label.setMinimumSize(QtCore.QSize(476, 0))
-        self.language_label.setMaximumSize(QtCore.QSize(0, 40))
+        self.language_label.setMaximumHeight(28)
         font = QtGui.QFont()
-        font.setPointSize(16)
+        font.setPointSize(14)
+        font.setBold(True)
         self.language_label.setFont(font)
         self.language_label.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
         self.language_label.setObjectName("label")
 
         self.gridLayout_7.addWidget(self.language_label, 0, 0, 1, 1)
         self.gridLayout_6 = QtWidgets.QGridLayout()
-        self.gridLayout_6.setSizeConstraint(QtWidgets.QLayout.SizeConstraint.SetFixedSize)
+        self.gridLayout_6.setSpacing(8)
         self.gridLayout_6.setObjectName("gridLayout_6")
         self.frm_label = QtWidgets.QLabel(self.tab_translate)
-        self.frm_label.setMaximumSize(QtCore.QSize(67, 16777215))
+        self.frm_label.setMaximumSize(QtCore.QSize(56, 16777215))
         font = QtGui.QFont()
         font.setPointSize(12)
         self.frm_label.setFont(font)
@@ -229,13 +224,12 @@ class Ui_MainWindow(object):
         self.gridLayout_6.addWidget(self.frm_label, 0, 0, 1, 1)
 
         self.frm_dropdown = QtWidgets.QComboBox(self.tab_translate)
-        self.frm_dropdown.setMaximumSize(QtCore.QSize(407, 16777215))
         self.frm_dropdown.setObjectName("frm_dropdown")
 
         self.gridLayout_6.addWidget(self.frm_dropdown, 0, 1, 1, 1)
 
         self.to_label = QtWidgets.QLabel(self.tab_translate)
-        self.to_label.setMaximumSize(QtCore.QSize(67, 16777215))
+        self.to_label.setMaximumSize(QtCore.QSize(56, 16777215))
 
         # add language list for original text
         self.frm_dropdown.addItems(list_frm2)
@@ -249,25 +243,25 @@ class Ui_MainWindow(object):
         self.gridLayout_6.addWidget(self.to_label, 1, 0, 1, 1)
 
         self.to_dropdown = QtWidgets.QComboBox(self.tab_translate)
-        self.to_dropdown.setMaximumSize(QtCore.QSize(407, 16777215))
         self.to_dropdown.setObjectName("to_dropdown")
 
         self.gridLayout_6.addWidget(self.to_dropdown, 1, 1, 1, 1)
-        self.gridLayout_6.setColumnStretch(0, 1)
-        self.gridLayout_6.setColumnStretch(1, 2)
+        self.gridLayout_6.setColumnStretch(0, 0)
+        self.gridLayout_6.setColumnStretch(1, 1)
         self.gridLayout_7.addLayout(self.gridLayout_6, 1, 0, 1, 1)
         self.horizontalLayout = QtWidgets.QHBoxLayout()
-        self.horizontalLayout.setContentsMargins(6, -1, 6, -1)
+        self.horizontalLayout.setContentsMargins(0, 6, 0, 0)
+        self.horizontalLayout.setSpacing(8)
         self.horizontalLayout.setObjectName("horizontalLayout")
 
         self.select_borders_btn = QtWidgets.QPushButton(self.tab_translate)
-        self.select_borders_btn.setMaximumSize(QtCore.QSize(238, 115))
+        self.select_borders_btn.setFixedHeight(36)
         font = QtGui.QFont()
         font.setPointSize(12)
         self.select_borders_btn.setFont(font)
         self.select_borders_btn.setAutoDefault(False)
         self.select_borders_btn.setObjectName("select_borders_btn")
-        self.select_borders_btn.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+        self.select_borders_btn.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.select_borders_btn.clicked.connect(self.on_click_select_borders)
 
         # add language list for translation text
@@ -276,12 +270,12 @@ class Ui_MainWindow(object):
 
         self.horizontalLayout.addWidget(self.select_borders_btn)
         self.translate_btn = QtWidgets.QPushButton(self.tab_translate)
-        self.translate_btn.setMaximumSize(QtCore.QSize(238, 115))
+        self.translate_btn.setFixedHeight(36)
         font = QtGui.QFont()
         font.setPointSize(12)
 
         self.translate_btn.clicked.connect(self.on_click_openTranslateWin)
-        self.translate_btn.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+        self.translate_btn.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
 
         self.translate_btn.setFont(font)
         self.translate_btn.setAutoDefault(False)
@@ -484,15 +478,6 @@ class Ui_MainWindow(object):
         self.tabWidget.addTab(self.tab_about_us, "")
 
         MainWindow.setCentralWidget(self.centralwidget)
-
-        self.menubar = QtWidgets.QMenuBar(MainWindow)
-        self.menubar.setGeometry(QtCore.QRect(0, 0, 438, 22))
-        self.menubar.setObjectName("menubar")
-        MainWindow.setMenuBar(self.menubar)
-
-        self.statusbar = QtWidgets.QStatusBar(MainWindow)
-        self.statusbar.setObjectName("statusbar")
-        MainWindow.setStatusBar(self.statusbar)
 
         self.retranslateUi(MainWindow)
         self.tabWidget.setCurrentIndex(0)

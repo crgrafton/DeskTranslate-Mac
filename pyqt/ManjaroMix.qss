@@ -529,3 +529,80 @@ QScrollBar::add-page:horizontal, QScrollBar::sub-page:horizontal {
 QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {
    background: none;
 }
+
+/* Modern compact overrides */
+QMainWindow, QWidget#centralwidget {
+	background-color: #161b20;
+}
+QTabWidget::pane {
+	border: 1px solid #2a333c;
+	border-radius: 8px;
+	background-color: #1c2228;
+	padding: 6px;
+}
+QTabBar::tab {
+	background-color: #161b20;
+	color: #9aa5b1;
+	border: 1px solid transparent;
+	border-top-left-radius: 6px;
+	border-top-right-radius: 6px;
+	padding: 6px 10px;
+	margin-right: 2px;
+}
+QTabBar::tab:selected {
+	background-color: #1c2228;
+	color: #e6edf3;
+	border: 1px solid #2a333c;
+	border-bottom-color: #1c2228;
+}
+QTabBar::tab:hover:!selected {
+	color: #d3dae3;
+	background-color: #1a2026;
+}
+QComboBox {
+	background-color: #242c34;
+	color: #e6edf3;
+	border: 1px solid #35414d;
+	border-radius: 6px;
+	padding: 5px 10px;
+}
+QComboBox:hover {
+	border-color: #4fa08b;
+}
+QComboBox::drop-down {
+	border: none;
+	width: 22px;
+}
+QComboBox QAbstractItemView {
+	background-color: #1c2228;
+	color: #e6edf3;
+	border: 1px solid #35414d;
+	selection-background-color: #2e6b5e;
+	selection-color: #ffffff;
+}
+QPushButton {
+	background-color: #242c34;
+	color: #e6edf3;
+	border: 1px solid #35414d;
+	border-radius: 6px;
+	padding: 6px 12px;
+}
+QPushButton:hover {
+	background-color: #2c3640;
+	border-color: #4fa08b;
+}
+QPushButton:pressed {
+	background-color: #1d242b;
+}
+QPushButton#translate_btn {
+	background-color: #2b7a68;
+	border-color: #3a9681;
+	color: #ffffff;
+	font-weight: 600;
+}
+QPushButton#translate_btn:hover {
+	background-color: #348f7b;
+}
+QPushButton#translate_btn:pressed {
+	background-color: #236355;
+}
