@@ -22,6 +22,23 @@ This version is for macOS users!
 
 Releases of DeskTranslate can be found [here](https://github.com/DeskTranslate/DeskTranslate-Mac/releases/tag/v1.0).  
 
+### Running with `pipx` (recommended)
+
+1. Install Tesseract and language packs:
+   ```bash
+   brew install tesseract tesseract-lang
+   ```
+2. *(Optional)* To use the **OpenRouter** engine (defaults to `openrouter/free`), add your key to a `.env` file in the repo root:
+   ```env
+   OPENROUTER_API_KEY=your-key
+   # OPENROUTER_MODEL=openrouter/free
+   ```
+3. Run directly from the repository root (no manual virtualenv needed; `main.py` includes PEP 723 inline dependencies):
+   ```bash
+   pipx run main.py
+   ```
+   > On macOS, grant **Screen Recording** permission to your terminal app in **System Settings → Privacy & Security → Screen & System Audio Recording** when prompted.
+
 ### Downloading from our repo [for developers]
 
 ![](images/githubDownload.png)
